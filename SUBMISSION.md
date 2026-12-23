@@ -60,8 +60,6 @@ I built **RELAY** to solve a real problem that hits anyone using multi-session o
 
 - **GitHub Repository:** https://github.com/Mou14101997/RELAY
 
-> **Note:** Make sure the repository is set to **Public** before publishing so judges can browse the code, raw Sentry trace JSONs, and every screenshot below renders inline automatically.
-
 ```text
 backend/relay/
   agents.py        Span-separated Groq runner, monotonic clock, header-aware 429 retries
@@ -87,16 +85,16 @@ tests/
 
 I instrumented RELAY with **`sentry-sdk==2.71.0`** using manual spans (`default_integrations=False`, `auto_enabling_integrations=False`, `before_send=lambda event, hint: None` so synthetic benchmark traces stay cleanly separated from error events).
 
-```mermaid
-flowchart TD
-    T["relay.run (relay.trial / relay.pagination)"] --> H["relay.memory.validate (handoff)"]
-    T --> I["gen_ai.invoke_agent (implementer)"]
-    I --> C1["gen_ai.chat (attempt 1)"]
-    I --> W["relay.retry_wait / relay.rate_limit_wait"]
-    I --> C2["gen_ai.chat (attempt 2, if retried)"]
-    I --> TL["gen_ai.execute_tool (read_source / patch / test)"]
-    T --> R["gen_ai.invoke_agent (reviewer, relay-shop only)"]
-    T --> E["relay.evaluate (protected checks)"]
+```text
+relay.run (relay.trial / relay.pagination)
+├── relay.memory.validate (handoff)
+├── gen_ai.invoke_agent (implementer)
+│   ├── gen_ai.chat (attempt 1)
+│   ├── relay.retry_wait / relay.rate_limit_wait
+│   ├── gen_ai.chat (attempt 2, if retried)
+│   └── gen_ai.execute_tool (read_source / patch / test)
+├── gen_ai.invoke_agent (reviewer, relay-shop only)
+└── relay.evaluate (protected checks)
 ```
 
 - **Role isolation:** For `relay-api` (`pagination_v1`), I ran only the **`implementer`** role (no reviewer) so a second agent couldn't rescue a bad patch. For `relay-shop` (`timing_v3`), I ran both **`implementer`** and **`reviewer`**, each tagged with its own `gen_ai.conversation.id` via `sentry_sdk.ai.set_conversation_id(...)`.
@@ -198,7 +196,7 @@ Trace `a30293f3ba8e4811afb2979eb7026f5d` (`3.61 s`, `13` spans, `0` retries, `2,
 ![Sentry Cloud trace a30293f3ba8e for validated pagination run passing 4 of 4 checks in 3.61s](https://raw.githubusercontent.com/Mou14101997/RELAY/main/artifacts/sentry-screenshots/sentry-03-pag-validated-a30293f3.png)
 
 #### 4. `relay-api` `team_aware` — `18.49 s` of pure retry waiting (`79ff7db6ddde`)
-Trace `79ff7db6ddde487b94d089369d9f68e8` (`21.22 s`, `17` spans). Three sibling `relay.retry_wait` spans (`6.11 s` + `6.07 s` + `6.30 s` = **`18.49 s`** in Sentry; `18.485 s` monotonic locally) dominate elapsed time — and the patch still failed `repeated_cursor_terminates` (`3 / 4`):
+Trace `79ff7db6ddde487b94d089369d9f68e8` (`21.22 s`, `17` spans). Three sibling `relay.retry_wait` spans (`6,107.6 ms` + `6,074.8 ms` + `6,304.2 ms` = **`18.49 s`** exact Sentry sum; `18.485 s` monotonic locally) dominate elapsed time — and the patch still failed `repeated_cursor_terminates` (`3 / 4`):
 
 ![Sentry Cloud trace 79ff7db6ddde showing three relay.retry_wait spans totaling 18.49s out of 21.22s](https://raw.githubusercontent.com/Mou14101997/RELAY/main/artifacts/sentry-screenshots/sentry-04-pag-team-aware-79ff7db6.png)
 
@@ -265,7 +263,7 @@ Because judges shouldn't need Groq API credits or private Sentry credentials to 
 
 ### Why a 3.4-second run took almost 22 seconds
 
-One `relay-api` `team_aware` run (`apirun-7b9aea71…`, trace **`79ff7db6ddde487b94d089369d9f68e8`**) took **21.907 seconds** wall time locally (`21.22 s` root span in Sentry). Three sibling Sentry spans labeled **`relay.retry_wait`** accounted for **18.485 seconds** locally (**`6.11 s + 6.07 s + 6.30 s` = `18.48 s` in Sentry**) — **84.4% of elapsed wall time**. That left **3.422 seconds** for model requests, tools, and orchestration. The user still waited almost 22 seconds, but Sentry immediately separated throttling waits from model execution—and the patch still failed `repeated_cursor_terminates`.
+One `relay-api` `team_aware` run (`apirun-7b9aea71…`, trace **`79ff7db6ddde487b94d089369d9f68e8`**) took **21.907 seconds** wall time locally (`21.22 s` root span in Sentry). Three sibling Sentry spans labeled **`relay.retry_wait`** accounted for **18.485 seconds** locally (**`18.49 s`** exact Sentry span sum: `6,107.6 + 6,074.8 + 6,304.2 ms`) — **84.4% of elapsed wall time**. That left **3.422 seconds** for model requests, tools, and orchestration. The user still waited almost 22 seconds, but Sentry immediately separated throttling waits from model execution—and the patch still failed `repeated_cursor_terminates`.
 
 ### Sentry Conversations (Role-Level Grouping)
 
