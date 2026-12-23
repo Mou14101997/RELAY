@@ -7,6 +7,7 @@
 
 **RELAY** investigates how much of yesterday's handoff advice a coding agent should trust after a teammate changes the code. It stores each memory note alongside its author, source commit, and exact SHA-256 hashes of the files it depends on. At the next handoff, RELAY compares those dependencies against the target Git revision, records which checkpoints actually entered the assembled model request, separates client-side rate-limit/retry waits from `gen_ai.chat` spans in Sentry, and lets anyone replay every investigation **offline at zero provider cost**.
 
+- **Demo Video (3:26, 1080p):** https://youtu.be/_oFkVwBIkus
 - **Repository:** https://github.com/Mou14101997/RELAY
 - **Challenge Entry:** [SUBMISSION.md](SUBMISSION.md) (Sentry Agent Tracing Challenge, `#sentrychallenge`)
 
