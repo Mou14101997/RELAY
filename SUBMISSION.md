@@ -40,7 +40,7 @@ Start with the **`team_aware`** pagination run, open the **Memory Lifecycle** an
 
 ## Code
 
-`[OPTIONAL: INSERT PUBLIC REPOSITORY LINK HERE — not required for this challenge]`
+- **GitHub Repository:** https://github.com/Mou14101997/RELAY
 
 Core modules: `backend/relay/agents.py` (span-separated Groq runner + header-aware retries), `backend/relay/ledger.py` (SQLite charges with `reserved` / `settled` / `usage_unknown` + `team_memory`), `backend/relay/memory.py` (Git dependency checks + `team_changes`), `backend/relay/pagination.py` (isolated `relay-api` fixture & evaluator), `backend/relay/experiment.py` (reconciliation, audit, comparison, sanitized export), and `frontend/src/main.tsx` (offline replay, provenance, `DiffView`, and Benchmarks UI).
 
